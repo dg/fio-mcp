@@ -16,6 +16,7 @@ use Mcp\Server\Exception\ToolCallException;
 use Mcp\Schema\ServerCapabilities;
 use Mcp\Server\Capability\Registry\Container;
 use Mcp\Server\Server;
+use Mcp\Server\Session\InMemorySessionStore;
 use Mcp\Server\Transport\StdioTransport;
 
 $token = trim((string) getenv('FIO_TOKEN'));
@@ -66,6 +67,8 @@ $instructions = <<<TEXT
 // the message instead of an opaque JSON-RPC error.
 $server = Server::builder()
 	->setServerInfo('fio', '1.0.0', 'MCP server for the Fio banka API')
+	// a stdio session lasts as long as the process, the idle run loop would expire it after an hour
+	->setSession(new InMemorySessionStore(ttl: PHP_INT_MAX))
 	->setInstructions($instructions)
 	// discovery would otherwise advertise prompts, resources and completions the server does not have
 	->setCapabilities(new ServerCapabilities(tools: true, resources: false, prompts: false, logging: false, completions: false))
