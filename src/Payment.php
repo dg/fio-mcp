@@ -9,6 +9,26 @@ namespace DG\Fio;
 abstract class Payment
 {
 	public const MaxCommentLength = 140;
+	private const RemittanceLineLength = 35;
+
+	/** country_type from fio_xml_type.xsd; Fio rejects the whole file for anything else */
+	private const Countries = [
+		'AD', 'AE', 'AF', 'AG', 'AI', 'AL', 'AM', 'AN', 'AO', 'AQ', 'AR', 'AS', 'AT', 'AU', 'AW', 'AX', 'AZ', 'BA',
+		'BB', 'BD', 'BE', 'BF', 'BG', 'BH', 'BI', 'BJ', 'BL', 'BM', 'BN', 'BO', 'BQ', 'BR', 'BS', 'BT', 'BV', 'BW',
+		'BY', 'BZ', 'CA', 'CC', 'CD', 'CF', 'CG', 'CH', 'CI', 'CK', 'CL', 'CM', 'CN', 'CO', 'CR', 'CU', 'CV', 'CW',
+		'CX', 'CY', 'CZ', 'DE', 'DJ', 'DK', 'DM', 'DO', 'DZ', 'EC', 'EE', 'EG', 'EH', 'ER', 'ES', 'ET', 'FI', 'FJ',
+		'FK', 'FM', 'FO', 'FR', 'GA', 'GB', 'GD', 'GE', 'GF', 'GG', 'GH', 'GI', 'GL', 'GM', 'GN', 'GP', 'GQ', 'GR',
+		'GS', 'GT', 'GU', 'GW', 'GY', 'HK', 'HM', 'HN', 'HR', 'HT', 'HU', 'ID', 'IE', 'IL', 'IM', 'IN', 'IO', 'IQ',
+		'IR', 'IS', 'IT', 'JE', 'JM', 'JO', 'JP', 'KE', 'KG', 'KH', 'KI', 'KM', 'KN', 'KP', 'KR', 'KW', 'KY', 'KZ',
+		'LA', 'LB', 'LC', 'LI', 'LK', 'LR', 'LS', 'LT', 'LU', 'LV', 'LY', 'MA', 'MC', 'MD', 'ME', 'MF', 'MG', 'MH',
+		'MK', 'ML', 'MM', 'MN', 'MO', 'MP', 'MQ', 'MR', 'MS', 'MT', 'MU', 'MV', 'MW', 'MX', 'MY', 'MZ', 'NA', 'NC',
+		'NE', 'NF', 'NG', 'NI', 'NL', 'NO', 'NP', 'NR', 'NU', 'NZ', 'OM', 'PA', 'PE', 'PF', 'PG', 'PH', 'PK', 'PL',
+		'PM', 'PN', 'PR', 'PS', 'PT', 'PW', 'PY', 'QA', 'RE', 'RO', 'RS', 'RU', 'RW', 'SA', 'SB', 'SC', 'SD', 'SE',
+		'SG', 'SH', 'SI', 'SJ', 'SK', 'SL', 'SM', 'SN', 'SO', 'SR', 'SS', 'ST', 'SV', 'SX', 'SY', 'SZ', 'TC', 'TD',
+		'TF', 'TG', 'TH', 'TJ', 'TK', 'TL', 'TM', 'TN', 'TO', 'TP', 'TR', 'TT', 'TV', 'TW', 'TZ', 'UA', 'UG', 'UM',
+		'US', 'UY', 'UZ', 'VA', 'VC', 'VE', 'VG', 'VI', 'VN', 'VU', 'WF', 'WS', 'XK', 'YE', 'YT', 'ZA', 'ZM', 'ZR',
+		'ZW',
+	];
 
 
 	/**
@@ -97,6 +117,56 @@ abstract class Payment
 			throw new \InvalidArgumentException("$name must not contain control characters.");
 		}
 		return $value;
+	}
+
+
+	/**
+	 * @throws \InvalidArgumentException
+	 */
+	protected static function validateCountry(?string $country): ?string
+	{
+		if ($country === null || ($country = strtoupper(trim($country))) === '') {
+			return null;
+		} elseif (!in_array($country, self::Countries, true)) {
+			throw new \InvalidArgumentException("Fio does not accept '$country' as a recipient country code.");
+		}
+		return $country;
+	}
+
+
+	/**
+	 * Splits the message into remittance lines on spaces; Fio would silently trim spaces at the line
+	 * edges (the XSD type is xs:token), so breaking mid-word would corrupt the text for the recipient.
+	 * @return list<string>
+	 * @throws \InvalidArgumentException
+	 */
+	protected static function splitMessage(?string $message, int $maxLines): array
+	{
+		if ($message === null) {
+			return [];
+		}
+
+		$lines = [''];
+		foreach (preg_split('~\s+~u', $message) as $word) {
+			foreach (mb_str_split($word, self::RemittanceLineLength) as $part) { // a word longer than a line
+				$last = array_key_last($lines);
+				$candidate = $lines[$last] === '' ? $part : $lines[$last] . ' ' . $part;
+				if (mb_strlen($candidate) <= self::RemittanceLineLength) {
+					$lines[$last] = $candidate;
+				} else {
+					$lines[] = $part;
+				}
+			}
+		}
+
+		if (count($lines) > $maxLines) {
+			throw new \InvalidArgumentException(sprintf(
+				'Message for recipient does not fit into %d lines of %d characters, shorten it or use shorter words.',
+				$maxLines,
+				self::RemittanceLineLength,
+			));
+		}
+		return $lines;
 	}
 
 

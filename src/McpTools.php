@@ -267,6 +267,88 @@ class McpTools
 	}
 
 
+	/**
+	 * Send a foreign payment to an IBAN in the currency of the Fio account, e.g. CZK to a Slovak account; for EUR
+	 * within the SEPA area use fio_send_sepa_payment. The payment is only queued in Fio: it is executed after the
+	 * user authorizes it in the Fio internet banking or app. Foreign payments are charged, see the bank's price list.
+	 * An identical payment (IBAN, amount, date) within 10 minutes is refused as a probable duplicate.
+	 * Fio refuses a request within about 30 seconds of the previous one (HTTP 409): send several payments one by one
+	 * and after a 409 wait about 30 seconds before retrying; the refused payment was not queued.
+	 *
+	 * @param string $iban  Recipient IBAN
+	 * @param string $bic  Recipient bank BIC
+	 * @param float $amount  Amount, at most two decimals
+	 * @param string $currency  Currency of the amount, ISO code; must be the currency of the Fio account
+	 * @param string $recipientName  Account holder name, up to 35 characters
+	 * @param string $recipientStreet  Holder street, up to 35 characters
+	 * @param string $recipientCity  Holder city, up to 35 characters
+	 * @param string $recipientCountry  Holder country, ISO code such as SK
+	 * @param string $message  Message for the recipient, up to 140 characters
+	 * @param string $paymentReason  Payment title from the Fio code list, e.g. 384 education services, 650 other transfers
+	 * @param string $charges  Who pays the fees: SHA each side its own, OUR the sender all, BEN the recipient all
+	 * @param ?string $comment  Note visible only to the sender, prefixed with "MCP:" (up to 135 characters)
+	 * @param ?string $date  Due date YYYY-MM-DD, today or later (default: today)
+	 * @param bool $allowDuplicate  Repeats a payment the server refused as a duplicate; the user has to confirm that first
+	 * @return array{status: string, batchId: ?string, payment: array<string, string>, sums: array<string, array{credit: ?string, debit: ?string}>|\stdClass, messages: list<string>, note: string}
+	 */
+	#[McpTool(
+		name: 'fio_send_foreign_payment',
+		title: 'Send foreign payment from Fio',
+		annotations: new ToolAnnotations(readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true),
+	)]
+	public function sendForeignPayment(
+		string $iban,
+		string $bic,
+		#[Schema(minimum: 0.01)]
+		float $amount,
+		#[Schema(pattern: '^[A-Za-z]{3}$')]
+		string $currency,
+		#[Schema(maxLength: 35)]
+		string $recipientName,
+		#[Schema(maxLength: 35)]
+		string $recipientStreet,
+		#[Schema(maxLength: 35)]
+		string $recipientCity,
+		#[Schema(pattern: '^[A-Za-z]{2}$')]
+		string $recipientCountry,
+		#[Schema(maxLength: 140)]
+		string $message,
+		#[Schema(pattern: '^\d{3}$')]
+		string $paymentReason,
+		#[Schema(enum: ['SHA', 'OUR', 'BEN'])]
+		string $charges = 'SHA',
+		#[Schema(maxLength: 135)]
+		?string $comment = null,
+		#[Schema(format: 'date')]
+		?string $date = null,
+		bool $allowDuplicate = false,
+	): array
+	{
+		$this->assertPaymentsAllowed();
+		$payment = new ForeignPayment(
+			iban: $iban,
+			bic: $bic,
+			amount: $amount,
+			recipientName: $recipientName,
+			recipientStreet: $recipientStreet,
+			recipientCity: $recipientCity,
+			recipientCountry: $recipientCountry,
+			message: $message,
+			paymentReason: $paymentReason,
+			charges: match ($charges) {
+				'SHA' => ForeignPayment::ChargesSha,
+				'OUR' => ForeignPayment::ChargesOur,
+				'BEN' => ForeignPayment::ChargesBen,
+				default => throw new \InvalidArgumentException("Unknown charges '$charges'."),
+			},
+			date: $date,
+			comment: self::markComment($comment),
+			currency: $currency,
+		);
+		return $this->send($payment, $allowDuplicate);
+	}
+
+
 	private function assertPaymentsAllowed(): void
 	{
 		if (!$this->allowPayments) {

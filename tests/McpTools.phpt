@@ -14,7 +14,7 @@ $tools = (new Discoverer)->discover(__DIR__ . '/..', ['src'])->getTools();
 test('tool list, titles and annotations', function () use ($tools) {
 	$names = array_keys($tools);
 	sort($names);
-	Assert::same(['fio_list_transactions', 'fio_send_domestic_payment', 'fio_send_sepa_payment'], $names);
+	Assert::same(['fio_list_transactions', 'fio_send_domestic_payment', 'fio_send_foreign_payment', 'fio_send_sepa_payment'], $names);
 
 	foreach ($tools as $name => $ref) {
 		Assert::truthy($ref->tool->title, "tool $name is missing a title");
@@ -22,7 +22,7 @@ test('tool list, titles and annotations', function () use ($tools) {
 	}
 
 	Assert::true($tools['fio_list_transactions']->tool->annotations->readOnlyHint);
-	foreach (['fio_send_domestic_payment', 'fio_send_sepa_payment'] as $name) {
+	foreach (['fio_send_domestic_payment', 'fio_send_sepa_payment', 'fio_send_foreign_payment'] as $name) {
 		$a = $tools[$name]->tool->annotations;
 		Assert::same([false, true, false], [$a->readOnlyHint, $a->destructiveHint, $a->idempotentHint], $name);
 	}
@@ -47,6 +47,16 @@ test('schemas', function () use ($tools) {
 	Assert::same(['iban', 'amount', 'recipientName'], $schema['required']);
 	Assert::same(['standard', 'priority', 'instant'], $schema['properties']['paymentType']['enum']);
 	Assert::same(105, $schema['properties']['message']['maxLength']);
+
+	$schema = $tools['fio_send_foreign_payment']->tool->inputSchema;
+	Assert::same(
+		[
+			'iban', 'bic', 'amount', 'currency', 'recipientName', 'recipientStreet',
+			'recipientCity', 'recipientCountry', 'message', 'paymentReason',
+		],
+		$schema['required'],
+	);
+	Assert::same(['SHA', 'OUR', 'BEN'], $schema['properties']['charges']['enum']);
 });
 
 
@@ -59,6 +69,22 @@ test('payments are gated before the client is created', function () {
 	);
 	Assert::exception(
 		fn() => $tools->sendSepaPayment('AT611904300234573201', 1, 'Hans'),
+		ToolCallException::class,
+		'%a%FIO_ALLOW_PAYMENTS=1%a%',
+	);
+	Assert::exception(
+		fn() => $tools->sendForeignPayment(
+			'SK8711000000002613274871',
+			'TATRSKBX',
+			1,
+			'CZK',
+			'Jan',
+			'Hlavná 1',
+			'Žilina',
+			'SK',
+			'Vratka',
+			'384',
+		),
 		ToolCallException::class,
 		'%a%FIO_ALLOW_PAYMENTS=1%a%',
 	);

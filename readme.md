@@ -139,7 +139,16 @@ Europlatba v EUR na IBAN, jen z EUR účtu. Parametry: `iban`, `amount`, `recipi
 Zpráva pro příjemce se dělí do tří řádků po 35 znacích, a to na mezerách, aby se slova
 nerozpadla. Pokud se do nich nevejde, platba se odmítne.
 
-Obě platební volání vrací i shrnutí toho, co banka skutečně dostala, takže dávku v bankovnictví
+### fio_send_foreign_payment
+
+Zahraniční platba na IBAN v měně Fio účtu, třeba v korunách na slovenský účet. Na rozdíl od
+europlatby vyžaduje banka BIC, celou adresu příjemce, zprávu pro příjemce (až čtyři řádky po 35
+znacích) a platební titul z číselníku Fio (např. `384` služby v oblasti vzdělávání). Parametry:
+`iban`, `bic`, `amount`, `currency`, `recipientName`, `recipientStreet`, `recipientCity`,
+`recipientCountry`, `message`, `paymentReason`, `charges` (`SHA` každý své, `OUR` vše plátce,
+`BEN` vše příjemce), `comment`, `date`, `allowDuplicate`. Zahraniční platby banka zpoplatňuje.
+
+Všechna platební volání vrací i shrnutí toho, co banka skutečně dostala, takže dávku v bankovnictví
 snadno porovnáte.
 
 

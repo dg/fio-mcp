@@ -1,6 +1,6 @@
 <?php declare(strict_types=1);
 
-use DG\Fio\{Account, BankAccount, DomesticPayment, Payment, SepaPayment};
+use DG\Fio\{Account, BankAccount, DomesticPayment, ForeignPayment, Payment, SepaPayment};
 use Tester\Assert;
 
 require __DIR__ . '/bootstrap.php';
@@ -174,6 +174,76 @@ test('SEPA message is split on spaces, never inside a word', function () use ($e
 		),
 		InvalidArgumentException::class,
 		'%a%does not fit into 3 lines%a%',
+	);
+});
+
+
+test('foreign payment XML in the account currency', function () use ($czk, $future) {
+	$payment = new ForeignPayment(
+		iban: 'SK87 1100 0000 0026 1327 4871',
+		bic: 'tatrskbx',
+		amount: 4400,
+		recipientName: 'Jan Novák',
+		recipientStreet: 'Hlavná 1',
+		recipientCity: 'Žilina',
+		recipientCountry: 'sk',
+		message: 'Vrácení platby za zrušený webinář',
+		paymentReason: '384',
+		date: $future,
+		comment: 'MCP',
+		currency: 'CZK',
+	);
+
+	Assert::match(<<<XML
+		<?xml version="1.0" encoding="UTF-8"?>
+		<Import xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.fio.cz/schema/importIB.xsd">
+			<Orders>
+				<ForeignTransaction>
+					<accountFrom>2400222222</accountFrom>
+					<currency>CZK</currency>
+					<amount>4400.00</amount>
+					<accountTo>SK8711000000002613274871</accountTo>
+					<bic>TATRSKBX</bic>
+					<date>$future</date>
+					<comment>MCP</comment>
+					<benefName>Jan Novák</benefName>
+					<benefStreet>Hlavná 1</benefStreet>
+					<benefCity>Žilina</benefCity>
+					<benefCountry>SK</benefCountry>
+					<remittanceInfo1>Vrácení platby za zrušený webinář</remittanceInfo1>
+					<detailsOfCharges>470503</detailsOfCharges>
+					<paymentReason>384</paymentReason>
+				</ForeignTransaction>
+			</Orders>
+		</Import>
+
+		XML, $payment->toXml($czk));
+});
+
+
+test('foreign payment validation', function () use ($eur) {
+	$args = ['SK8711000000002613274871', 'TATRSKBX', 1, 'Jan', 'Hlavná 1', 'Žilina', 'SK', 'Vratka', '384'];
+	Assert::noError(fn() => new ForeignPayment(...$args));
+	Assert::exception(fn() => new ForeignPayment(...[...$args, 8 => '38']), InvalidArgumentException::class, '%a%three digits%a%');
+	Assert::exception(
+		fn() => new ForeignPayment(...[...$args, 4 => ' ']),
+		InvalidArgumentException::class,
+		'Recipient street is required.',
+	);
+	Assert::exception(
+		fn() => new ForeignPayment(...[...$args, 7 => '']),
+		InvalidArgumentException::class,
+		'Message for recipient is required.',
+	);
+	Assert::exception(
+		fn() => (new ForeignPayment(...[...$args, 7 => implode(' ', array_fill(0, 5, str_repeat('x', 20)))]))->toXml($eur),
+		InvalidArgumentException::class,
+		'%a%does not fit into 4 lines%a%',
+	);
+	Assert::exception(
+		fn() => (new ForeignPayment(...$args, currency: 'CZK'))->toXml($eur),
+		InvalidArgumentException::class,
+		'The account is in EUR, a payment in CZK cannot be sent from it.',
 	);
 });
 

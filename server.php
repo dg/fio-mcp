@@ -44,6 +44,7 @@ $instructions = <<<TEXT
 	    and the booked balance.
 	  - fio_send_domestic_payment: payment to a Czech account, in the currency of the Fio account.
 	  - fio_send_sepa_payment: SEPA payment in EUR (only from a EUR account).
+	  - fio_send_foreign_payment: payment abroad in the currency of the Fio account, e.g. CZK to a Slovak IBAN.
 	Payment tools are $paymentsStatus.
 
 	PAYMENTS ARE ONLY QUEUED: every sent payment waits in the Fio internet banking until the user

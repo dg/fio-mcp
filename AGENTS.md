@@ -14,12 +14,12 @@ It describes an MCP server for the Fio banka API (`https://fioapi.fio.cz/v1/rest
 ## Architecture
 
 - `server.php` – entry point: env `FIO_TOKEN` and `FIO_ALLOW_PAYMENTS`, builds the `mcp/sdk` server, instructions for the model, stdio transport. A missing token does not prevent startup; it is reported by the first tool call.
-- `src/McpTools.php` – thin adapter with `#[McpTool]`: `fio_list_transactions`, `fio_send_domestic_payment`, `fio_send_sepa_payment`. Gets the client as a factory (closure); payment tools check the gate before calling it. Keeps a short cache of the last downloaded range.
+- `src/McpTools.php` – thin adapter with `#[McpTool]`: `fio_list_transactions`, `fio_send_domestic_payment`, `fio_send_sepa_payment`, `fio_send_foreign_payment`. Gets the client as a factory (closure); payment tools check the gate before calling it. Keeps a short cache of the last downloaded range.
 - `src/McpToolCallGuard.php` – converts exceptions thrown by tools into `ToolCallException` (a result with `isError`).
 - `src/FioClient.php` – HTTP client: `getTransactions()`, `getAccount()`, `sendPayment()`. The only place holding the token. The HTTP layer is an injectable closure (tests).
 - `src/StateStore.php` – JSON file in the temp directory shared by all processes using the same token, accessed under `flock`. Holds account info and fingerprints of sent payments.
 - `src/Statement.php`, `src/Transaction.php`, `src/Account.php` – parsing of the JSON export.
-- `src/Payment.php`, `src/DomesticPayment.php`, `src/SepaPayment.php` – orders with validation in the constructor and Fio XML generation.
+- `src/Payment.php`, `src/DomesticPayment.php`, `src/SepaPayment.php`, `src/ForeignPayment.php` – orders with validation in the constructor and Fio XML generation.
 - `src/ImportResult.php` – response to an import.
 - `src/BankAccount.php` – Czech account number (mod 11), IBAN (mod 97), BIC.
 - `src/exceptions.php` – `FioException` (message for the user), `TransportException` (request did not complete, state unknown) and `HttpException` (error status; `isRefused()` tells whether Fio refused the request before processing it).
