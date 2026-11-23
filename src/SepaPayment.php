@@ -56,16 +56,16 @@ final class SepaPayment extends Payment
 		$this->iban = BankAccount::normalizeIban($iban);
 		$this->bic = $bic === null || trim($bic) === '' ? null : BankAccount::normalizeBic($bic);
 		$this->amount = self::formatAmount($amount);
-		$this->recipientName = self::validateText($recipientName, 35, 'Recipient name')
+		$this->recipientName = self::validateSwiftText($recipientName, 35, 'Recipient name')
 			?? throw new \InvalidArgumentException('Recipient name is required.');
-		$this->recipientStreet = self::validateText($recipientStreet, 35, 'Recipient street');
-		$this->recipientCity = self::validateText($recipientCity, 35, 'Recipient city');
+		$this->recipientStreet = self::validateSwiftText($recipientStreet, 35, 'Recipient street');
+		$this->recipientCity = self::validateSwiftText($recipientCity, 35, 'Recipient city');
 		$this->recipientCountry = self::validateCountry($recipientCountry);
 		$this->date = self::validateDate($date ?? self::today());
 		$this->variableSymbol = self::validateSymbol($variableSymbol, 10, 'Variable symbol');
 		$this->constantSymbol = self::validateSymbol($constantSymbol, 4, 'Constant symbol');
 		$this->specificSymbol = self::validateSymbol($specificSymbol, 10, 'Specific symbol');
-		$this->message = self::validateText($message, self::MaxMessageLength, 'Message for recipient');
+		$this->message = self::validateSwiftText($message, self::MaxMessageLength, 'Message for recipient');
 		$this->comment = self::validateText($comment, self::MaxCommentLength, 'Comment');
 	}
 

@@ -206,11 +206,11 @@ test('foreign payment XML in the account currency', function () use ($czk, $futu
 					<bic>TATRSKBX</bic>
 					<date>$future</date>
 					<comment>MCP</comment>
-					<benefName>Jan Novák</benefName>
-					<benefStreet>Hlavná 1</benefStreet>
-					<benefCity>Žilina</benefCity>
+					<benefName>Jan Novak</benefName>
+					<benefStreet>Hlavna 1</benefStreet>
+					<benefCity>Zilina</benefCity>
 					<benefCountry>SK</benefCountry>
-					<remittanceInfo1>Vrácení platby za zrušený webinář</remittanceInfo1>
+					<remittanceInfo1>Vraceni platby za zruseny webinar</remittanceInfo1>
 					<detailsOfCharges>470503</detailsOfCharges>
 					<paymentReason>384</paymentReason>
 				</ForeignTransaction>
@@ -244,6 +244,18 @@ test('foreign payment validation', function () use ($eur) {
 		fn() => (new ForeignPayment(...$args, currency: 'CZK'))->toXml($eur),
 		InvalidArgumentException::class,
 		'The account is in EUR, a payment in CZK cannot be sent from it.',
+	);
+});
+
+
+test('international orders transliterate diacritics and refuse characters outside the SWIFT set', function () {
+	$iban = 'AT611904300234573201';
+	$payment = new SepaPayment($iban, 1, 'Maroš Hudák', recipientCity: 'Straße', message: 'Vrácení platby');
+	Assert::same(['Maros Hudak', 'Strasse', 'Vraceni platby'], [$payment->recipientName, $payment->recipientCity, $payment->message]);
+	Assert::exception(
+		fn() => new SepaPayment($iban, 1, 'Novák & syn'),
+		InvalidArgumentException::class,
+		"Recipient name may contain only letters, digits, spaces and / - ? : ( ) . , ' +",
 	);
 });
 

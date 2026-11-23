@@ -121,6 +121,21 @@ abstract class Payment
 
 
 	/**
+	 * Text of an international order, where Fio accepts only the SWIFT character set; diacritics are transliterated.
+	 * @throws \InvalidArgumentException
+	 */
+	protected static function validateSwiftText(?string $value, int $maxLength, string $name): ?string
+	{
+		$value = $value === null ? null : (transliterator_transliterate('Any-Latin; Latin-ASCII', $value) ?: $value);
+		$value = self::validateText($value, $maxLength, $name);
+		if ($value !== null && !preg_match('~^[a-zA-Z0-9/?:().,\'+\s-]*$~', $value)) {
+			throw new \InvalidArgumentException("$name may contain only letters, digits, spaces and / - ? : ( ) . , ' +");
+		}
+		return $value;
+	}
+
+
+	/**
 	 * @throws \InvalidArgumentException
 	 */
 	protected static function validateCountry(?string $country): ?string

@@ -12,6 +12,7 @@
 	"require": {
 		"php": ">=8.2",
 		"ext-curl": "*",
+		"ext-intl": "*",
 		"ext-mbstring": "*",
 		"ext-simplexml": "*",
 		"ext-xmlwriter": "*",

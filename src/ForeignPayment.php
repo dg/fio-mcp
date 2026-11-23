@@ -56,15 +56,15 @@ final class ForeignPayment extends Payment
 		$this->iban = BankAccount::normalizeIban($iban);
 		$this->bic = BankAccount::normalizeBic($bic);
 		$this->amount = self::formatAmount($amount);
-		$this->recipientName = self::validateText($recipientName, 35, 'Recipient name')
+		$this->recipientName = self::validateSwiftText($recipientName, 35, 'Recipient name')
 			?? throw new \InvalidArgumentException('Recipient name is required.');
-		$this->recipientStreet = self::validateText($recipientStreet, 35, 'Recipient street')
+		$this->recipientStreet = self::validateSwiftText($recipientStreet, 35, 'Recipient street')
 			?? throw new \InvalidArgumentException('Recipient street is required.');
-		$this->recipientCity = self::validateText($recipientCity, 35, 'Recipient city')
+		$this->recipientCity = self::validateSwiftText($recipientCity, 35, 'Recipient city')
 			?? throw new \InvalidArgumentException('Recipient city is required.');
 		$this->recipientCountry = self::validateCountry($recipientCountry)
 			?? throw new \InvalidArgumentException('Recipient country is required.');
-		$this->message = self::validateText($message, self::MaxMessageLength, 'Message for recipient')
+		$this->message = self::validateSwiftText($message, self::MaxMessageLength, 'Message for recipient')
 			?? throw new \InvalidArgumentException('Message for recipient is required.');
 		$this->date = self::validateDate($date ?? self::today());
 		$this->comment = self::validateText($comment, self::MaxCommentLength, 'Comment');
