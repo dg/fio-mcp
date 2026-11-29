@@ -1,8 +1,8 @@
 <?php declare(strict_types=1);
 
 use DG\Fio\{FioException, McpToolCallGuard};
-use Mcp\Capability\Registry\{ElementReference, ReferenceHandlerInterface};
-use Mcp\Exception\ToolCallException;
+use Mcp\Server\Capability\Registry\{ElementReference, ReferenceHandlerInterface};
+use Mcp\Server\Exception\ToolCallException;
 use Tester\Assert;
 
 require __DIR__ . '/bootstrap.php';

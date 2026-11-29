@@ -1,8 +1,8 @@
 <?php declare(strict_types=1);
 
 use DG\Fio\{FioClient, McpTools, StateStore};
-use Mcp\Capability\Discovery\Discoverer;
-use Mcp\Exception\ToolCallException;
+use Mcp\Server\Capability\Discovery\Discoverer;
+use Mcp\Server\Exception\ToolCallException;
 use Tester\Assert;
 
 require __DIR__ . '/bootstrap.php';

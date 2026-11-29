@@ -2,9 +2,9 @@
 
 namespace DG\Fio;
 
-use Mcp\Capability\Attribute\{McpTool, Schema};
-use Mcp\Exception\ToolCallException;
 use Mcp\Schema\ToolAnnotations;
+use Mcp\Server\Capability\Attribute\{McpTool, Schema};
+use Mcp\Server\Exception\ToolCallException;
 
 
 class McpTools

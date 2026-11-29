@@ -11,10 +11,11 @@ require is_file(__DIR__ . '/vendor/autoload.php')
 use DG\Fio\FioClient;
 use DG\Fio\McpToolCallGuard;
 use DG\Fio\McpTools;
-use Mcp\Capability\Registry\ReferenceHandler;
-use Mcp\Exception\ToolCallException;
+use Mcp\Server\Capability\Registry\ReferenceHandler;
+use Mcp\Server\Exception\ToolCallException;
 use Mcp\Schema\ServerCapabilities;
-use Mcp\Server;
+use Mcp\Server\Capability\Registry\Container;
+use Mcp\Server\Server;
 use Mcp\Server\Transport\StdioTransport;
 
 $token = trim((string) getenv('FIO_TOKEN'));
@@ -29,7 +30,7 @@ $clientFactory = static fn() => $token === ''
 	? throw new ToolCallException('FIO_TOKEN is not set. Generate an API token in the Fio internet banking (Settings > API) and put it into the MCP server environment.')
 	: new FioClient($token);
 
-$container = new Mcp\Capability\Registry\Container;
+$container = new Container;
 $container->set(McpTools::class, new McpTools($clientFactory, $allowPayments));
 
 $paymentsStatus = $allowPayments ? 'enabled' : 'disabled (the operator can set FIO_ALLOW_PAYMENTS=1 to enable them)';
